@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Deposit Money')}"></head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+
+    <div class="main-wrapper">
+        <header th:replace="~{fragments/layout :: topbar('Deposit Money', 'Add funds safely to any of your active bank accounts')}"></header>
+
+        <main class="page-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div th:if="${#lists.isEmpty(accounts)}" class="card empty-state">
+                <h3>No Bank Account Available</h3>
+                <p>Please open a bank account before making a deposit.</p>
+                <a th:href="@{/accounts}" class="btn btn-primary">Create Bank Account</a>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(accounts)}" class="grid grid-sidebar">
+                <section class="card" data-operation-mode="deposit">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Deposit Funds</h2>
+                            <p class="card-subtitle">Credits apply immediately to your account balance</p>
+                        </div>
+                    </div>
+
+                    <form th:action="@{/deposit}" th:object="${depositRequest}" method="post">
+                        <div class="form-group">
+                            <label for="accountId" class="form-label">Destination Account</label>
+                            <select id="accountId" th:field="*{accountId}" class="form-control" data-balance-select>
+                                <option th:each="acct : ${accounts}"
+                                        th:value="${acct.id}"
+                                        th:attr="data-balance=${acct.balance}"
+                                        th:text="${acct.accountName} + ' (' + ${acct.accountNumber} + ') — $' + ${#numbers.formatDecimal(acct.balance, 1, 'COMMA', 2, 'POINT')}">
+                                </option>
+                            </select>
+                            <div class="field-error" th:if="${#fields.hasErrors('accountId')}" th:errors="*{accountId}"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="amount" class="form-label">Deposit Amount ($)</label>
+                            <input type="number" step="0.01" min="0.01" id="amount" th:field="*{amount}"
+                                   class="form-control" data-amount-input
+                                   th:classappend="${#fields.hasErrors('amount')} ? ' is-invalid'"
+                                   placeholder="0.00" required>
+                            <div class="chip-row">
+                                <button type="button" class="amount-chip" data-quick-amount="50.00">+$50</button>
+                                <button type="button" class="amount-chip" data-quick-amount="100.00">+$100</button>
+                                <button type="button" class="amount-chip" data-quick-amount="500.00">+$500</button>
+                                <button type="button" class="amount-chip" data-quick-amount="1000.00">+$1,000</button>
+                            </div>
+                            <div class="field-error" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="description" class="form-label">Deposit Note (Optional)</label>
+                            <input type="text" id="description" th:field="*{description}" class="form-control"
+                                   placeholder="e.g. Freelance payment, Cash deposit">
+                            <div class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></div>
+                        </div>
+
+                        <div class="preview-box">
+                            <div class="preview-row">
+                                <span>Current Balance</span>
+                                <span id="previewCurrentBalance">$0.00</span>
+                            </div>
+                            <div class="preview-row">
+                                <span>Deposit Amount</span>
+                                <span id="previewAmount" style="color:#059669;font-weight:600;">$0.00</span>
+                            </div>
+                            <div class="preview-row total">
+                                <span>Projected Balance After Deposit</span>
+                                <span id="previewAfterBalance">$0.00</span>
+                            </div>
+                        </div>
+
+                        <button id="operationSubmitBtn" type="submit" class="btn btn-primary btn-block">
+                            Confirm Deposit
+                        </button>
+                    </form>
+                </section>
+
+                <aside class="card" style="align-self:start;">
+                    <h2 class="card-title" style="margin-bottom:12px;">Deposit Guidelines</h2>
+                    <ul style="padding-left:18px;margin:0;color:#475569;display:grid;gap:10px;font-size:0.9rem;">
+                        <li>Minimum deposit amount is <strong>$0.01</strong>; maximum per transaction is <strong>$1,000,000.00</strong>.</li>
+                        <li>Every deposit generates a unique <span class="mono">TXN-*</span> reference number in your transaction ledger.</li>
+                        <li>Funds become available immediately for withdrawals and transfers.</li>
+                    </ul>
+                </aside>
+            </div>
+        </main>
+
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

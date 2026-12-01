@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+
+    <div class="main-wrapper">
+        <header th:replace="~{fragments/layout :: topbar('Dashboard', 'Welcome back, ' + ${currentUser.fullName})}"></header>
+
+        <main class="page-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- Empty state for brand-new users with no bank accounts yet -->
+            <section th:if="${#lists.isEmpty(accounts)}" class="card empty-state" style="margin-bottom:24px;">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.8">
+                    <rect x="2" y="5" width="20" height="14" rx="2"/>
+                    <line x1="2" y1="10" x2="22" y2="10"/>
+                </svg>
+                <h3>Welcome to BlueTrust Bank, <span th:text="${currentUser.fullName}">Customer</span>!</h3>
+                <p style="max-width:480px;margin:0 auto 18px;">
+                    You do not have an active bank account yet. Open a Savings, Checking, or Business account
+                    in seconds to start depositing and transferring funds.
+                </p>
+                <a th:href="@{/accounts}" class="btn btn-primary">Create Your First Bank Account</a>
+            </section>
+
+            <!-- Hero Bank Account Card when at least 1 account exists -->
+            <section th:if="${primaryAccount != null}" class="bank-hero-card" style="margin-bottom:22px;">
+                <div class="hero-top">
+                    <div>
+                        <div class="hero-eyebrow" th:text="${primaryAccount.accountType.displayName} + ' • ' + ${primaryAccount.accountName}">
+                            Savings Account &bull; Primary Savings
+                        </div>
+                        <div class="hero-balance"
+                             th:text="'$' + ${#numbers.formatDecimal(primaryAccount.balance, 1, 'COMMA', 2, 'POINT')}">
+                            $12,450.00
+                        </div>
+                        <div style="font-size:0.88rem;color:#dbeafe;">
+                            Account Holder: <strong th:text="${currentUser.fullName}" style="color:#ffffff;">Aarav Sharma</strong>
+                        </div>
+                    </div>
+
+                    <div style="text-align:right;">
+                        <div style="font-size:0.75rem;color:#bfdbfe;margin-bottom:4px;">Account Number</div>
+                        <button type="button" class="copy-chip" th:attr="data-copy=${primaryAccount.accountNumber}" title="Click to copy">
+                            <span th:text="${primaryAccount.accountNumber}">1001002001</span>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="9" y="9" width="13" height="13" rx="2"/>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="quick-actions">
+                    <a th:href="@{/deposit(accountId=${primaryAccount.id})}" class="btn btn-white btn-sm">
+                        + Deposit Money
+                    </a>
+                    <a th:href="@{/withdraw(accountId=${primaryAccount.id})}" class="btn btn-glass btn-sm">
+                        &minus; Withdraw Money
+                    </a>
+                    <a th:href="@{/transfer(accountId=${primaryAccount.id})}" class="btn btn-glass btn-sm">
+                        &#8646; Transfer Funds
+                    </a>
+                    <a th:href="@{/accounts}" class="btn btn-glass btn-sm">
+                        + Open New Account
+                    </a>
+                </div>
+
+                <div class="hero-meta-row">
+                    <div class="hero-meta-item">
+                        <span>Customer ID</span>
+                        <strong th:text="${currentUser.customerId}">CUST-1001</strong>
+                    </div>
+                    <div class="hero-meta-item">
+                        <span>Branch</span>
+                        <strong th:text="${primaryAccount.branchName}">Bengaluru Central Branch</strong>
+                    </div>
+                    <div class="hero-meta-item">
+                        <span>Yield Rate</span>
+                        <strong th:text="${primaryAccount.accountType.interestRate}">3.50% APY</strong>
+                    </div>
+                    <div class="hero-meta-item">
+                        <span>Status</span>
+                        <strong th:text="${primaryAccount.status}">ACTIVE</strong>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Summary Metric Cards -->
+            <section class="grid grid-4" style="margin-bottom:22px;">
+                <div class="stat-card">
+                    <div>
+                        <div class="stat-label">Combined Balance</div>
+                        <div class="stat-value"
+                             th:text="'$' + ${#numbers.formatDecimal(totalBalance, 1, 'COMMA', 2, 'POINT')}">
+                            $16,270.50
+                        </div>
+                        <div class="stat-note" th:text="${#lists.size(accounts)} + ' active bank account(s)'">2 active bank accounts</div>
+                    </div>
+                    <div class="stat-icon blue">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="12" y1="1" x2="12" y2="23"/>
+                            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div>
+                        <div class="stat-label">Total Credits</div>
+                        <div class="stat-value positive"
+                             th:text="'+$' + ${#numbers.formatDecimal(totalCredits, 1, 'COMMA', 2, 'POINT')}">
+                            +$17,400.00
+                        </div>
+                        <div class="stat-note">Deposits &amp; incoming transfers</div>
+                    </div>
+                    <div class="stat-icon green">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+                            <polyline points="17 6 23 6 23 12"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div>
+                        <div class="stat-label">Total Debits</div>
+                        <div class="stat-value negative"
+                             th:text="'-$' + ${#numbers.formatDecimal(totalDebits, 1, 'COMMA', 2, 'POINT')}">
+                            -$1,129.50
+                        </div>
+                        <div class="stat-note">Withdrawals &amp; outgoing transfers</div>
+                    </div>
+                    <div class="stat-icon amber">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/>
+                            <polyline points="17 18 23 18 23 12"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div>
+                        <div class="stat-label">Total Transactions</div>
+                        <div class="stat-value" th:text="${transactionCount}">6</div>
+                        <div class="stat-note">Recorded in ledger</div>
+                    </div>
+                    <div class="stat-icon indigo">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                        </svg>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Accounts Overview & Recent Transactions -->
+            <section class="grid grid-sidebar">
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Recent Transactions</h2>
+                            <p class="card-subtitle">Latest activity across your accounts</p>
+                        </div>
+                        <a th:href="@{/transactions}" class="btn btn-outline btn-sm">View All</a>
+                    </div>
+
+                    <div th:if="${#lists.isEmpty(recentTransactions)}" class="empty-state">
+                        <p>No transactions recorded yet. Deposit funds or open an account to get started.</p>
+                    </div>
+
+                    <div th:if="${!#lists.isEmpty(recentTransactions)}" class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Description</th>
+                                <th>Type</th>
+                                <th>Amount</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="tx : ${recentTransactions}">
+                                <td style="white-space:nowrap;">
+                                    <div th:text="${#temporals.format(tx.createdAt, 'dd MMM yyyy')}">01 Dec 2026</div>
+                                    <div style="font-size:0.75rem;color:#64748b;"
+                                         th:text="${#temporals.format(tx.createdAt, 'hh:mm a')}">10:30 AM</div>
+                                </td>
+                                <td>
+                                    <div style="font-weight:600;color:#0f172a;" th:text="${tx.description}">Monthly Salary Credit</div>
+                                    <div class="mono" style="font-size:0.74rem;color:#64748b;"
+                                         th:text="${tx.bankAccount.accountNumber} + ' • ' + ${tx.referenceNumber}">
+                                        1001002001 &bull; TXN-1234
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge"
+                                          th:classappend="${tx.transactionType.name() == 'DEPOSIT'} ? 'badge-deposit' :
+                                                          (${tx.transactionType.name() == 'WITHDRAWAL'} ? 'badge-withdrawal' :
+                                                          (${tx.transactionType.name() == 'TRANSFER_IN'} ? 'badge-transfer-in' : 'badge-transfer-out'))"
+                                          th:text="${tx.transactionType.displayName}">
+                                        Deposit
+                                    </span>
+                                </td>
+                                <td style="white-space:nowrap;"
+                                    th:class="${tx.transactionType.credit} ? 'amount-credit' : 'amount-debit'"
+                                    th:text="(${tx.transactionType.credit} ? '+$' : '-$') + ${#numbers.formatDecimal(tx.amount, 1, 'COMMA', 2, 'POINT')}">
+                                    +$3,200.00
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Your Bank Accounts</h2>
+                            <p class="card-subtitle">Switch focus or start a transaction</p>
+                        </div>
+                        <a th:href="@{/accounts}" class="btn btn-primary btn-sm">+ New Account</a>
+                    </div>
+
+                    <div th:if="${#lists.isEmpty(accounts)}" class="empty-state">
+                        <p>No accounts found.</p>
+                    </div>
+
+                    <div style="display:flex;flex-direction:column;gap:12px;">
+                        <div th:each="acct : ${accounts}" class="account-mini-card">
+                            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                                <div>
+                                    <span class="badge badge-type" th:text="${acct.accountType.displayName}">Savings Account</span>
+                                    <div style="font-weight:700;color:#0a2540;margin-top:6px;" th:text="${acct.accountName}">
+                                        Primary Savings
+                                    </div>
+                                    <div class="mono" style="font-size:0.8rem;color:#64748b;" th:text="${acct.accountNumber}">
+                                        1001002001
+                                    </div>
+                                </div>
+                                <div style="text-align:right;">
+                                    <div style="font-size:1.18rem;font-weight:800;color:#0a2540;"
+                                         th:text="'$' + ${#numbers.formatDecimal(acct.balance, 1, 'COMMA', 2, 'POINT')}">
+                                        $12,450.00
+                                    </div>
+                                    <span class="badge badge-active" th:text="${acct.status}">ACTIVE</span>
+                                </div>
+                            </div>
+
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                <a th:href="@{/dashboard(accountId=${acct.id})}" class="btn btn-outline btn-sm">View Focus</a>
+                                <a th:href="@{/deposit(accountId=${acct.id})}" class="btn btn-outline btn-sm">Deposit</a>
+                                <a th:href="@{/transfer(accountId=${acct.id})}" class="btn btn-outline btn-sm">Transfer</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

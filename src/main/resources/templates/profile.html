@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Customer Profile')}"></head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+
+    <div class="main-wrapper">
+        <header th:replace="~{fragments/layout :: topbar('Customer Profile', 'View your personal information, account portfolio, and security settings')}"></header>
+
+        <main class="page-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- Customer Summary Header Card -->
+            <section class="card" style="margin-bottom:22px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;">
+                    <div style="display:flex;align-items:center;gap:18px;">
+                        <div class="avatar-circle lg" th:text="${currentUser.initials}">AS</div>
+                        <div>
+                            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                                <h2 style="margin:0;color:#0a2540;" th:text="${currentUser.fullName}">Aarav Sharma</h2>
+                                <span class="badge badge-type mono" th:text="${currentUser.customerId}">CUST-1001</span>
+                                <span class="badge badge-active">Verified Customer</span>
+                            </div>
+                            <div style="color:#475569;font-size:0.9rem;margin-top:4px;" th:text="${currentUser.email}">
+                                aarav@bankdemo.com
+                            </div>
+                            <div style="color:#64748b;font-size:0.82rem;margin-top:2px;"
+                                 th:text="'Member since ' + ${#temporals.format(currentUser.createdAt, 'dd MMM yyyy')} + ' • Phone: ' + ${currentUser.phone}">
+                                Member since 01 Dec 2026
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="text-align:right;">
+                        <div style="font-size:0.78rem;color:#64748b;font-weight:600;text-transform:uppercase;">Total Relationship Balance</div>
+                        <div style="font-size:1.7rem;font-weight:800;color:#0a2540;"
+                             th:text="'$' + ${#numbers.formatDecimal(totalBalance, 1, 'COMMA', 2, 'POINT')}">
+                            $16,270.50
+                        </div>
+                        <div style="font-size:0.8rem;color:#475569;"
+                             th:text="${#lists.size(accounts)} + ' active bank account(s)'">2 active bank accounts</div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="grid grid-2">
+                <!-- Update Contact Information -->
+                <section class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Personal &amp; Contact Information</h2>
+                            <p class="card-subtitle">Keep your customer profile accurate</p>
+                        </div>
+                    </div>
+
+                    <form th:action="@{/profile/update}" th:object="${profileUpdateRequest}" method="post">
+                        <div class="form-group">
+                            <label class="form-label">Customer ID</label>
+                            <input type="text" class="form-control mono" th:value="${currentUser.customerId}" disabled>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Registered Email</label>
+                            <input type="email" class="form-control" th:value="${currentUser.email}" disabled>
+                            <div class="form-hint">Email serves as your secure login identifier.</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="fullName" class="form-label">Full Name</label>
+                            <input type="text" id="fullName" th:field="*{fullName}" class="form-control"
+                                   th:classappend="${#fields.hasErrors('fullName')} ? ' is-invalid'" required>
+                            <div class="field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="phone" class="form-label">Phone Number</label>
+                            <input type="text" id="phone" th:field="*{phone}" class="form-control"
+                                   th:classappend="${#fields.hasErrors('phone')} ? ' is-invalid'" required>
+                            <div class="field-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="address" class="form-label">Residential Address</label>
+                            <input type="text" id="address" th:field="*{address}" class="form-control"
+                                   th:classappend="${#fields.hasErrors('address')} ? ' is-invalid'" required>
+                            <div class="field-error" th:if="${#fields.hasErrors('address')}" th:errors="*{address}"></div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+                    </form>
+                </section>
+
+                <!-- Security & Change Password -->
+                <section class="card" style="align-self:start;">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Security &amp; Password</h2>
+                            <p class="card-subtitle">Passwords are stored using BCrypt adaptive hashing</p>
+                        </div>
+                    </div>
+
+                    <form th:action="@{/profile/password}" th:object="${passwordChangeRequest}" method="post">
+                        <div class="form-group">
+                            <label for="currentPassword" class="form-label">Current Password</label>
+                            <input type="password" id="currentPassword" th:field="*{currentPassword}" class="form-control"
+                                   th:classappend="${#fields.hasErrors('currentPassword')} ? ' is-invalid'" required>
+                            <div class="field-error" th:if="${#fields.hasErrors('currentPassword')}" th:errors="*{currentPassword}"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="newPassword" class="form-label">New Password</label>
+                            <input type="password" id="newPassword" th:field="*{newPassword}" class="form-control"
+                                   th:classappend="${#fields.hasErrors('newPassword')} ? ' is-invalid'"
+                                   placeholder="Minimum 8 characters" required>
+                            <div class="field-error" th:if="${#fields.hasErrors('newPassword')}" th:errors="*{newPassword}"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="confirmNewPassword" class="form-label">Confirm New Password</label>
+                            <input type="password" id="confirmNewPassword" th:field="*{confirmNewPassword}" class="form-control"
+                                   th:classappend="${#fields.hasErrors('confirmNewPassword')} ? ' is-invalid'" required>
+                            <div class="field-error" th:if="${#fields.hasErrors('confirmNewPassword')}" th:errors="*{confirmNewPassword}"></div>
+                        </div>
+
+                        <button type="submit" class="btn btn-outline">Update Password</button>
+                    </form>
+                </section>
+            </div>
+        </main>
+
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

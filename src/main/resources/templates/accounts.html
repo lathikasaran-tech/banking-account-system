@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Bank Accounts')}"></head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+
+    <div class="main-wrapper">
+        <header th:replace="~{fragments/layout :: topbar('Create & Manage Bank Accounts', 'Open a new account or inspect balances across your portfolio')}"></header>
+
+        <main class="page-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="grid grid-sidebar">
+                <!-- Existing Accounts List -->
+                <section class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Active Bank Accounts</h2>
+                            <p class="card-subtitle">
+                                Combined Portfolio Balance:
+                                <strong th:text="'$' + ${#numbers.formatDecimal(totalBalance, 1, 'COMMA', 2, 'POINT')}">$16,270.50</strong>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div th:if="${#lists.isEmpty(accounts)}" class="empty-state">
+                        <h3>No Accounts Yet</h3>
+                        <p>Use the form on the right to open your first Savings, Checking, or Business account.</p>
+                    </div>
+
+                    <div style="display:grid;gap:14px;">
+                        <div th:each="acct : ${accounts}" class="account-mini-card" style="background:#ffffff;">
+                            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+                                <div>
+                                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                        <span class="badge badge-type" th:text="${acct.accountType.displayName}">Savings Account</span>
+                                        <span class="badge badge-active" th:text="${acct.status}">ACTIVE</span>
+                                    </div>
+                                    <h3 style="margin:8px 0 4px;font-size:1.08rem;color:#0a2540;" th:text="${acct.accountName}">
+                                        Primary Savings
+                                    </h3>
+                                    <div style="font-size:0.84rem;color:#475569;">
+                                        Account #: <span class="mono" style="font-weight:700;" th:text="${acct.accountNumber}">1001002001</span>
+                                        &bull; Branch: <span th:text="${acct.branchName}">Main Branch</span>
+                                    </div>
+                                    <div style="font-size:0.78rem;color:#64748b;margin-top:2px;"
+                                         th:text="'Opened ' + ${#temporals.format(acct.createdAt, 'dd MMM yyyy')} + ' • ' + ${acct.accountType.interestRate}">
+                                        Opened 01 Dec 2026
+                                    </div>
+                                </div>
+
+                                <div style="text-align:right;">
+                                    <div style="font-size:0.76rem;color:#64748b;">Available Balance</div>
+                                    <div style="font-size:1.45rem;font-weight:800;color:#0a2540;"
+                                         th:text="'$' + ${#numbers.formatDecimal(acct.balance, 1, 'COMMA', 2, 'POINT')}">
+                                        $12,450.00
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid #e2e8f0;">
+                                <a th:href="@{/deposit(accountId=${acct.id})}" class="btn btn-primary btn-sm">Deposit</a>
+                                <a th:href="@{/withdraw(accountId=${acct.id})}" class="btn btn-outline btn-sm">Withdraw</a>
+                                <a th:href="@{/transfer(accountId=${acct.id})}" class="btn btn-outline btn-sm">Transfer</a>
+                                <a th:href="@{/transactions(accountId=${acct.id})}" class="btn btn-outline btn-sm">Statement</a>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Create New Bank Account Form -->
+                <section class="card" style="align-self:start;">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Open a New Bank Account</h2>
+                            <p class="card-subtitle">Instant account number generation</p>
+                        </div>
+                    </div>
+
+                    <form th:action="@{/accounts}" th:object="${createAccountRequest}" method="post">
+                        <div class="form-group">
+                            <label for="accountName" class="form-label">Account Nickname</label>
+                            <input type="text" id="accountName" th:field="*{accountName}" class="form-control"
+                                   th:classappend="${#fields.hasErrors('accountName')} ? ' is-invalid'"
+                                   placeholder="e.g. Emergency Savings" required>
+                            <div class="field-error" th:if="${#fields.hasErrors('accountName')}" th:errors="*{accountName}"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="accountType" class="form-label">Account Type</label>
+                            <select id="accountType" th:field="*{accountType}" class="form-control">
+                                <option th:each="t : ${accountTypes}"
+                                        th:value="${t}"
+                                        th:text="${t.displayName} + ' (' + ${t.interestRate} + ')'">
+                                    Savings Account
+                                </option>
+                            </select>
+                            <div class="field-error" th:if="${#fields.hasErrors('accountType')}" th:errors="*{accountType}"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="branchName" class="form-label">Preferred Branch</label>
+                            <input type="text" id="branchName" th:field="*{branchName}" class="form-control"
+                                   th:classappend="${#fields.hasErrors('branchName')} ? ' is-invalid'"
+                                   placeholder="Main Branch" required>
+                            <div class="field-error" th:if="${#fields.hasErrors('branchName')}" th:errors="*{branchName}"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="initialDeposit" class="form-label">Initial Deposit ($)</label>
+                            <input type="number" step="0.01" min="0" id="initialDeposit" th:field="*{initialDeposit}"
+                                   class="form-control"
+                                   th:classappend="${#fields.hasErrors('initialDeposit')} ? ' is-invalid'"
+                                   placeholder="0.00" required>
+                            <div class="form-hint">Enter 0.00 to open with zero balance, or deposit funds immediately.</div>
+                            <div class="field-error" th:if="${#fields.hasErrors('initialDeposit')}" th:errors="*{initialDeposit}"></div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-block">
+                            Create Bank Account
+                        </button>
+                    </form>
+                </section>
+            </div>
+        </main>
+
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

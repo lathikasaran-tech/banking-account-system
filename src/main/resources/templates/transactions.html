@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Transaction History')}"></head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+
+    <div class="main-wrapper">
+        <header th:replace="~{fragments/layout :: topbar('Transaction History', 'Complete audit log of deposits, withdrawals, and transfers')}"></header>
+
+        <main class="page-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- Summary Bar -->
+            <section class="grid grid-3" style="margin-bottom:20px;">
+                <div class="stat-card">
+                    <div>
+                        <div class="stat-label">Matching Records</div>
+                        <div class="stat-value" th:text="${#lists.size(transactions)}">0</div>
+                    </div>
+                    <div class="stat-icon blue">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div>
+                        <div class="stat-label">Total Credits (Filtered)</div>
+                        <div class="stat-value positive"
+                             th:text="'+$' + ${#numbers.formatDecimal(totalCredits, 1, 'COMMA', 2, 'POINT')}">
+                            +$0.00
+                        </div>
+                    </div>
+                    <div class="stat-icon green">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div>
+                        <div class="stat-label">Total Debits (Filtered)</div>
+                        <div class="stat-value negative"
+                             th:text="'-$' + ${#numbers.formatDecimal(totalDebits, 1, 'COMMA', 2, 'POINT')}">
+                            -$0.00
+                        </div>
+                    </div>
+                    <div class="stat-icon amber">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/>
+                        </svg>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Filters & Table -->
+            <section class="card">
+                <div class="card-header" style="flex-wrap:wrap;">
+                    <div>
+                        <h2 class="card-title">Ledger Statement</h2>
+                        <p class="card-subtitle">Filter by account, transaction type, or search by keyword</p>
+                    </div>
+                    <a th:href="@{/transactions/export(accountId=${selectedAccountId}, type=${selectedType})}"
+                       class="btn btn-outline btn-sm">
+                        Download CSV Statement
+                    </a>
+                </div>
+
+                <form th:action="@{/transactions}" method="get" class="filter-bar">
+                    <div class="form-group">
+                        <label for="accountId" class="form-label">Filter by Account</label>
+                        <select id="accountId" name="accountId" class="form-control">
+                            <option value="">All Accounts</option>
+                            <option th:each="acct : ${accounts}"
+                                    th:value="${acct.id}"
+                                    th:selected="${selectedAccountId != null && selectedAccountId == acct.id}"
+                                    th:text="${acct.accountName} + ' (' + ${acct.accountNumber} + ')'">
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="type" class="form-label">Transaction Type</label>
+                        <select id="type" name="type" class="form-control">
+                            <option value="">All Types</option>
+                            <option th:each="t : ${transactionTypes}"
+                                    th:value="${t}"
+                                    th:selected="${selectedType != null && selectedType == t}"
+                                    th:text="${t.displayName}">
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="txSearchInput" class="form-label">Quick Search</label>
+                        <input type="text" id="txSearchInput" class="form-control"
+                               placeholder="Search reference, description...">
+                    </div>
+
+                    <div style="display:flex;gap:8px;">
+                        <button type="submit" class="btn btn-primary">Apply Filter</button>
+                        <a th:href="@{/transactions}" class="btn btn-outline">Reset</a>
+                    </div>
+                </form>
+
+                <div th:if="${#lists.isEmpty(transactions)}" class="empty-state">
+                    <h3>No Transactions Found</h3>
+                    <p>Try clearing your filters or perform a deposit or transfer to see entries here.</p>
+                </div>
+
+                <div th:if="${!#lists.isEmpty(transactions)}" class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Date &amp; Time</th>
+                            <th>Account</th>
+                            <th>Type</th>
+                            <th>Description</th>
+                            <th>Amount</th>
+                            <th>Balance After</th>
+                            <th>Status</th>
+                        </tr>
+                        </thead>
+                        <tbody id="txTableBody">
+                        <tr th:each="tx : ${transactions}">
+                            <td class="mono" style="font-size:0.8rem;font-weight:600;" th:text="${tx.referenceNumber}">
+                                TXN-SEED0001
+                            </td>
+                            <td style="white-space:nowrap;">
+                                <div th:text="${#temporals.format(tx.createdAt, 'dd MMM yyyy')}">01 Dec 2026</div>
+                                <div style="font-size:0.75rem;color:#64748b;"
+                                     th:text="${#temporals.format(tx.createdAt, 'hh:mm a')}">10:00 AM</div>
+                            </td>
+                            <td>
+                                <div style="font-weight:600;" th:text="${tx.bankAccount.accountName}">Primary Savings</div>
+                                <div class="mono" style="font-size:0.75rem;color:#64748b;"
+                                     th:text="${tx.bankAccount.accountNumber}">1001002001</div>
+                            </td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${tx.transactionType.name() == 'DEPOSIT'} ? 'badge-deposit' :
+                                                      (${tx.transactionType.name() == 'WITHDRAWAL'} ? 'badge-withdrawal' :
+                                                      (${tx.transactionType.name() == 'TRANSFER_IN'} ? 'badge-transfer-in' : 'badge-transfer-out'))"
+                                      th:text="${tx.transactionType.displayName}">
+                                    Deposit
+                                </span>
+                            </td>
+                            <td th:text="${tx.description}">Opening Account Deposit</td>
+                            <td style="white-space:nowrap;"
+                                th:class="${tx.transactionType.credit} ? 'amount-credit' : 'amount-debit'"
+                                th:text="(${tx.transactionType.credit} ? '+$' : '-$') + ${#numbers.formatDecimal(tx.amount, 1, 'COMMA', 2, 'POINT')}">
+                                +$10,000.00
+                            </td>
+                            <td style="white-space:nowrap;font-weight:600;"
+                                th:text="'$' + ${#numbers.formatDecimal(tx.balanceAfter, 1, 'COMMA', 2, 'POINT')}">
+                                $10,000.00
+                            </td>
+                            <td>
+                                <span class="badge badge-active" th:text="${tx.status}">COMPLETED</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

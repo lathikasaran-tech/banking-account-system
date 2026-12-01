@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Transfer Money')}"></head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+
+    <div class="main-wrapper">
+        <header th:replace="~{fragments/layout :: topbar('Transfer Money', 'Send funds securely to another BlueTrust account or your own secondary account')}"></header>
+
+        <main class="page-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div th:if="${#lists.isEmpty(accounts)}" class="card empty-state">
+                <h3>No Bank Account Available</h3>
+                <p>Please open a bank account before initiating a fund transfer.</p>
+                <a th:href="@{/accounts}" class="btn btn-primary">Create Bank Account</a>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(accounts)}" class="grid grid-sidebar">
+                <section class="card" data-operation-mode="transfer">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Send Funds</h2>
+                            <p class="card-subtitle">Atomic double-entry transfer with live recipient verification</p>
+                        </div>
+                    </div>
+
+                    <form th:action="@{/transfer}" th:object="${transferRequest}" method="post">
+                        <div class="form-group">
+                            <label for="sourceAccountId" class="form-label">From Account</label>
+                            <select id="sourceAccountId" th:field="*{sourceAccountId}" class="form-control" data-balance-select>
+                                <option th:each="acct : ${accounts}"
+                                        th:value="${acct.id}"
+                                        th:attr="data-balance=${acct.balance}"
+                                        th:text="${acct.accountName} + ' (' + ${acct.accountNumber} + ') — $' + ${#numbers.formatDecimal(acct.balance, 1, 'COMMA', 2, 'POINT')}">
+                                </option>
+                            </select>
+                            <div class="field-error" th:if="${#fields.hasErrors('sourceAccountId')}" th:errors="*{sourceAccountId}"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="targetAccountNumber" class="form-label">Recipient Account Number</label>
+                            <input type="text" id="targetAccountNumber" th:field="*{targetAccountNumber}"
+                                   class="form-control mono"
+                                   th:classappend="${#fields.hasErrors('targetAccountNumber')} ? ' is-invalid'"
+                                   placeholder="Enter 10-digit account number (e.g. 1002003001)" required>
+                            <div id="recipientLookupStatus" class="lookup-status"></div>
+
+                            <div class="chip-row">
+                                <button type="button" class="amount-chip" data-fill-target="1002003001">
+                                    Demo: Priya Nair (1002003001)
+                                </button>
+                                <button th:each="own : ${accounts}"
+                                        type="button"
+                                        class="amount-chip"
+                                        th:attr="data-fill-target=${own.accountNumber}"
+                                        th:text="'My ' + ${own.accountName} + ' (' + ${own.accountNumber} + ')'">
+                                </button>
+                            </div>
+                            <div class="field-error" th:if="${#fields.hasErrors('targetAccountNumber')}" th:errors="*{targetAccountNumber}"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="amount" class="form-label">Transfer Amount ($)</label>
+                            <input type="number" step="0.01" min="0.01" id="amount" th:field="*{amount}"
+                                   class="form-control" data-amount-input
+                                   th:classappend="${#fields.hasErrors('amount')} ? ' is-invalid'"
+                                   placeholder="0.00" required>
+                            <div class="chip-row">
+                                <button type="button" class="amount-chip" data-quick-amount="50.00">$50</button>
+                                <button type="button" class="amount-chip" data-quick-amount="100.00">$100</button>
+                                <button type="button" class="amount-chip" data-quick-amount="250.00">$250</button>
+                                <button type="button" class="amount-chip" data-quick-amount="500.00">$500</button>
+                            </div>
+                            <div class="field-error" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="description" class="form-label">Transfer Remarks (Optional)</label>
+                            <input type="text" id="description" th:field="*{description}" class="form-control"
+                                   placeholder="e.g. Invoice #104, Family Support">
+                            <div class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></div>
+                        </div>
+
+                        <div id="clientBalanceWarning" class="alert alert-danger" style="display:none;margin-bottom:14px;">
+                            <span>Transfer amount exceeds your selected source account's available balance.</span>
+                        </div>
+
+                        <div class="preview-box">
+                            <div class="preview-row">
+                                <span>Source Balance</span>
+                                <span id="previewCurrentBalance">$0.00</span>
+                            </div>
+                            <div class="preview-row">
+                                <span>Transfer Amount</span>
+                                <span id="previewAmount" style="color:#1d4ed8;font-weight:600;">$0.00</span>
+                            </div>
+                            <div class="preview-row total">
+                                <span>Source Balance After Transfer</span>
+                                <span id="previewAfterBalance">$0.00</span>
+                            </div>
+                        </div>
+
+                        <button id="operationSubmitBtn" type="submit" class="btn btn-primary btn-block">
+                            Transfer Funds Now
+                        </button>
+                    </form>
+                </section>
+
+                <aside class="card" style="align-self:start;">
+                    <h2 class="card-title" style="margin-bottom:12px;">How Transfers Work</h2>
+                    <ul style="padding-left:18px;margin:0;color:#475569;display:grid;gap:10px;font-size:0.9rem;">
+                        <li>Recipient account numbers are verified live before submission.</li>
+                        <li>Transfers execute inside an ACID database transaction — both debit and credit succeed together or roll back cleanly.</li>
+                        <li>Self-transfers to the exact same account number and transfers exceeding available balance are automatically rejected.</li>
+                    </ul>
+                </aside>
+            </div>
+        </main>
+
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

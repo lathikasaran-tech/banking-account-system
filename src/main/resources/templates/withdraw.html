@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Withdraw Money')}"></head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+
+    <div class="main-wrapper">
+        <header th:replace="~{fragments/layout :: topbar('Withdraw Money', 'Withdraw funds with real-time overdraft protection')}"></header>
+
+        <main class="page-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div th:if="${#lists.isEmpty(accounts)}" class="card empty-state">
+                <h3>No Bank Account Available</h3>
+                <p>Please open a bank account before making a withdrawal.</p>
+                <a th:href="@{/accounts}" class="btn btn-primary">Create Bank Account</a>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(accounts)}" class="grid grid-sidebar">
+                <section class="card" data-operation-mode="withdraw">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Withdraw Funds</h2>
+                            <p class="card-subtitle">Overdrafts are automatically blocked on both client and server</p>
+                        </div>
+                    </div>
+
+                    <form th:action="@{/withdraw}" th:object="${withdrawRequest}" method="post">
+                        <div class="form-group">
+                            <label for="accountId" class="form-label">Source Account</label>
+                            <select id="accountId" th:field="*{accountId}" class="form-control" data-balance-select>
+                                <option th:each="acct : ${accounts}"
+                                        th:value="${acct.id}"
+                                        th:attr="data-balance=${acct.balance}"
+                                        th:text="${acct.accountName} + ' (' + ${acct.accountNumber} + ') — $' + ${#numbers.formatDecimal(acct.balance, 1, 'COMMA', 2, 'POINT')}">
+                                </option>
+                            </select>
+                            <div class="field-error" th:if="${#fields.hasErrors('accountId')}" th:errors="*{accountId}"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="amount" class="form-label">Withdrawal Amount ($)</label>
+                            <input type="number" step="0.01" min="0.01" id="amount" th:field="*{amount}"
+                                   class="form-control" data-amount-input
+                                   th:classappend="${#fields.hasErrors('amount')} ? ' is-invalid'"
+                                   placeholder="0.00" required>
+                            <div class="chip-row">
+                                <button type="button" class="amount-chip" data-quick-amount="50.00">$50</button>
+                                <button type="button" class="amount-chip" data-quick-amount="100.00">$100</button>
+                                <button type="button" class="amount-chip" data-quick-amount="250.00">$250</button>
+                                <button type="button" class="amount-chip" data-quick-amount="500.00">$500</button>
+                            </div>
+                            <div class="field-error" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="description" class="form-label">Withdrawal Purpose (Optional)</label>
+                            <input type="text" id="description" th:field="*{description}" class="form-control"
+                                   placeholder="e.g. ATM Cash, Utility Payment">
+                            <div class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></div>
+                        </div>
+
+                        <div id="clientBalanceWarning" class="alert alert-danger" style="display:none;margin-bottom:14px;">
+                            <span>Withdrawal amount exceeds the selected account's available balance.</span>
+                        </div>
+
+                        <div class="preview-box">
+                            <div class="preview-row">
+                                <span>Available Balance</span>
+                                <span id="previewCurrentBalance">$0.00</span>
+                            </div>
+                            <div class="preview-row">
+                                <span>Withdrawal Amount</span>
+                                <span id="previewAmount" style="color:#dc2626;font-weight:600;">$0.00</span>
+                            </div>
+                            <div class="preview-row total">
+                                <span>Remaining Balance</span>
+                                <span id="previewAfterBalance">$0.00</span>
+                            </div>
+                        </div>
+
+                        <button id="operationSubmitBtn" type="submit" class="btn btn-primary btn-block">
+                            Confirm Withdrawal
+                        </button>
+                    </form>
+                </section>
+
+                <aside class="card" style="align-self:start;">
+                    <h2 class="card-title" style="margin-bottom:12px;">Balance Protection</h2>
+                    <ul style="padding-left:18px;margin:0;color:#475569;display:grid;gap:10px;font-size:0.9rem;">
+                        <li>Withdrawals exceeding your current balance are strictly prevented.</li>
+                        <li>Database rows are locked transactionally during processing to prevent race conditions.</li>
+                        <li>All withdrawals appear immediately in your Transaction History.</li>
+                    </ul>
+                </aside>
+            </div>
+        </main>
+
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
